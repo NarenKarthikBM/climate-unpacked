@@ -1,0 +1,14 @@
+# Amplify Hosting runs this on every push to main.
+# There is nothing to build: it copies only the page's own files into site/,
+# and only site/ goes live. Add new files to the list here.
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - mkdir -p site
+        - cp index.html scene.js story.js map.jpg parts.jpg favicon.svg apple-touch-icon.png site/
+  artifacts:
+    baseDirectory: site
+    files:
+      - '**/*'
