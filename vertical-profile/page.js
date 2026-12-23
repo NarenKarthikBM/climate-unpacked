@@ -1,10 +1,10 @@
 // The page around the globe: what the panel says, the dive into a cell, and the controls over its profile.
-const PLACES = [{ name: 'Khumbu', lat: 27.75, lon: 86.75 }, { name: 'Innsbruck', lat: 47.25, lon: 11.5 }]; // shortcuts under the globe. The first one is where the pin starts
+const START = { lat: 27.75, lon: 86.75 }; // where the pin starts, in the Khumbu
 const $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const place = c => `${Math.abs(c.lat).toFixed(2)}° ${c.lat < 0 ? 'S' : 'N'}, ${Math.abs(c.lon).toFixed(2)}° ${c.lon < 0 ? 'W' : 'E'}`;
 const step = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, out = v => 1 - (1 - v) ** 3;
 const wait = ms => new Promise(r => setTimeout(r, ms)), m = v => Math.round(v).toLocaleString('en');
-const globe = createGlobe($('stage'), $('gl'), $('ov'), { lat: 24, lon: 84, zoom: 1, pin: { lat: PLACES[0].lat, lon: PLACES[0].lon } });
+const globe = createGlobe($('stage'), $('gl'), $('ov'), { lat: 24, lon: 84, zoom: 1, pin: START });
 const wind = createWind($('wind')), view = createCellView($('cell'), () => { const W = innerWidth, H = innerHeight, b = $('bar').getBoundingClientRect(); return W > 860 ? { l: 400, t: 74, r: W - 20, b: H - 20 } : { l: 30, t: 84, r: W - 6, b: H - Math.max(210, $('read').offsetHeight) - 26 }; }), column = createColumn($('air'), view);
 let mode = 'globe', from = null, loading = 'Loading the map', notice = '', shown = '';
 
@@ -74,7 +74,5 @@ async function leave(quick) {
 
 const here = () => { const p = globe.state().pin; return globe.cellAt(p.lat, p.lon); };
 $('open').onclick = () => { const c = here(); if (c.land) enter(c); }; $('back').onclick = () => leave(); addEventListener('keydown', e => e.key === 'Escape' && leave());
-$('places').innerHTML = PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
-$('places').onclick = e => { const b = e.target.closest('button'); if (!b || mode !== 'globe') return; const { lat, lon } = PLACES[b.dataset.i]; globe.setPin(lat, lon); globe.flyTo(lat, lon, 12); };
 $('in').onclick = () => globe.zoomBy(2); $('out').onclick = () => globe.zoomBy(.5);
 $('home').onclick = () => { const s = globe.state(); globe.flyTo(s.pin.lat, s.pin.lon, Math.max(s.zoom, 12)); };
