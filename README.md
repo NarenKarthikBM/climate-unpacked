@@ -12,6 +12,12 @@ The home page is being drafted. The learning tools come after it.
 
 Then open http://localhost:8000. There is no build step. Opening `index.html` straight from disk (a `file://` address) shows the words but not the 3D Earth, because the browser will not let the page use its pictures that way.
 
+## Put it live
+
+    ./deploy.sh
+
+This uploads the page's seven files to AWS Amplify Hosting, which serves https://climate-unpacked.narenwebworks.in. It needs the AWS CLI, signed in to the right account. Pushing to GitHub does not update the site.
+
 ## Files
 
 - `index.html`: the words, the layout and the sources
@@ -21,6 +27,7 @@ Then open http://localhost:8000. There is no build step. Opening `index.html` st
 - `parts.jpg`: where the land (red), ice (green) and cloud (blue) are; the cloud is invented
 - `favicon.svg`, `apple-touch-icon.png`: icons for browser tabs and phone home screens
 - `logo/`: the logo as SVG files
+- `deploy.sh`: puts the site live
 - `tools/make-pictures.py`: makes `map.jpg` and `parts.jpg`; the files it needs are listed at the top
 
 ## Data
