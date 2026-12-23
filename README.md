@@ -18,6 +18,10 @@ Then open http://localhost:8000, or http://localhost:8000/vertical-profile/ for 
 
 This uploads the home page's seven files and the `vertical-profile/` folder to AWS Amplify Hosting, which serves https://climate-unpacked.narenwebworks.in. It needs the AWS CLI, signed in to the right account. Pushing to GitHub does not update the site.
 
+The app's custom headers in Amplify hold a Content-Security-Policy that blocks anything from other sites unless it is listed. The vertical profile needs this part in it:
+
+    connect-src 'self' https://api.open-meteo.com https://s3.amazonaws.com/elevation-tiles-prod/;
+
 ## Files
 
 - `index.html`: the words, the layout and the sources
@@ -32,13 +36,15 @@ This uploads the home page's seven files and the `vertical-profile/` folder to A
 
 In `vertical-profile/`:
 
-- `index.html`: the layout, the dive from globe to cell, and the controls
+- `index.html`: the layout and the look
+- `page.js`: what the panel says, the dive from globe to cell, and the controls
 - `air.js`: fetches the forecast and works out the parcel, CAPE, CIN, LCL, LFC, EL and static energies
 - `column.js`: draws the profile
 - `cell.js`: the 3D ground of one cell
 - `globe.js`: the globe, its grid and its cities
 - `wind.js`: the wind and cloud during the dive
 - `export.js`: writes the CSV files
+- `maplibre/`: the MapLibre GL JS library, unchanged, with its licence
 - `earth.jpg`, `coast.json`, `cells.json`: the globe's colours, coastlines, and which grid cells are land
 
 ## Data
@@ -60,7 +66,7 @@ For the vertical profile:
 ## Libraries
 
 - [GSAP](https://gsap.com) 3.15.1 with ScrollTrigger, loaded from jsDelivr, under GreenSock's own free licence
-- [MapLibre GL JS](https://maplibre.org) 5.24.1, loaded from jsDelivr, under the BSD 3-Clause licence, for the cell's 3D ground
+- [MapLibre GL JS](https://maplibre.org) 5.24.1, kept in `vertical-profile/maplibre/`, under the BSD 3-Clause licence, for the cell's 3D ground
 - Sofia Sans, Sofia Sans Extra Condensed, Barlow and Barlow Condensed, loaded from Google Fonts
 
 ## Licence

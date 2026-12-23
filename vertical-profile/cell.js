@@ -13,11 +13,11 @@ const TERRAIN = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}
 
 // ---------- The map ----------
 function createCellView(el, free) {
-  const LIB = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl'; let map = null, lib = null;
+  let map = null, lib = null; // MapLibre comes from this site, in the build that needs no outside or inline code, because the site's security header allows neither
   const load = () => lib ??= new Promise((ok, no) => {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LIB + '.css'; document.head.append(l);
-    const s = document.createElement('script'); s.src = LIB + '.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(Error('The 3D map didn’t load')); }; document.head.append(s);
-  });
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'maplibre/maplibre-gl.css'; document.head.append(l);
+    const s = document.createElement('script'); s.src = 'maplibre/maplibre-gl-csp.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(Error('The 3D map didn’t load. Reload the page to try again')); }; document.head.append(s);
+  }).then(() => maplibregl.setWorkerUrl(new URL('maplibre/maplibre-gl-csp-worker.js', document.baseURI).href));
   const ring = ({ lat, lon }) => { const h = CELL / 2, r = []; for (const [a, b, c, d] of [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) for (let i = 0; i < 16; i++) r.push([lon + a + (c - a) * i / 16, lat + b + (d - b) * i / 16]); r.push(r[0]); return r; };
   const shapes = c => { const r = ring(c), W = 30; return { type: 'FeatureCollection', features: [
     { type: 'Feature', properties: { k: 'shade' }, geometry: { type: 'Polygon', coordinates: [[[c.lon - W, Math.max(-85, c.lat - W)], [c.lon + W, Math.max(-85, c.lat - W)], [c.lon + W, Math.min(85, c.lat + W)], [c.lon - W, Math.min(85, c.lat + W)], [c.lon - W, Math.max(-85, c.lat - W)]], [...r].reverse()] } },
