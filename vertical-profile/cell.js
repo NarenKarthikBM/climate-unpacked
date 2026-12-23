@@ -9,7 +9,7 @@ const CAMERA = w => ({ pitch: 67, bearing: w > 860 ? -20 : -9 }); // pitch 0 wou
 const RELIEF = 1.5;                                 // heights are stretched this much, for the ground and the air alike
 const TOP = 18000;                                  // top of the air column, in metres
 
-const TERRAIN = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'; // Terrain Tiles, open data on AWS
+const TERRAIN = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'; // Terrain Tiles, open data on AWS. Zoom 11 has a height about every 70 m
 
 // ---------- The map ----------
 function createCellView(el, free) {
@@ -17,7 +17,14 @@ function createCellView(el, free) {
   const load = () => lib ??= new Promise((ok, no) => {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'maplibre/maplibre-gl.css'; document.head.append(l);
     const s = document.createElement('script'); s.src = 'maplibre/maplibre-gl-csp.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(Error('The 3D map didn’t load. Reload the page to try again')); }; document.head.append(s);
-  }).then(() => maplibregl.setWorkerUrl(new URL('maplibre/maplibre-gl-csp-worker.js', document.baseURI).href));
+  }).then(() => { maplibregl.setWorkerUrl(new URL('maplibre/maplibre-gl-csp-worker.js', document.baseURI).href); maplibregl.addProtocol('dem', tile); });
+  // The ground is used twice, for its shape and for its colour. Each tile is fetched once and shared.
+  const tiles = new Map(), fetchTile = async (id, again = 2) => { const [z, x, y] = id.split('/'); try { const r = await fetch(TERRAIN.replace('{z}', z).replace('{x}', x).replace('{y}', y)); if (!r.ok) throw 0; return await r.blob(); } catch { if (!again) throw Error('A terrain tile didn’t load'); return fetchTile(id, again - 1); } };
+  async function tile({ url }, stop) {
+    await new Promise(r => setTimeout(r, 40)); if (stop.signal.aborted) throw new DOMException('Not needed any more', 'AbortError'); // skips tiles that the camera only passed over
+    const id = url.slice(6); if (!tiles.has(id)) { if (tiles.size > 240) tiles.delete(tiles.keys().next().value); const job = fetchTile(id); tiles.set(id, job); job.catch(() => tiles.delete(id)); }
+    return { data: await createImageBitmap(await tiles.get(id)) };
+  }
   const ring = ({ lat, lon }) => { const h = CELL / 2, r = []; for (const [a, b, c, d] of [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) for (let i = 0; i < 16; i++) r.push([lon + a + (c - a) * i / 16, lat + b + (d - b) * i / 16]); r.push(r[0]); return r; };
   const shapes = c => { const r = ring(c), W = 30; return { type: 'FeatureCollection', features: [
     { type: 'Feature', properties: { k: 'shade' }, geometry: { type: 'Polygon', coordinates: [[[c.lon - W, Math.max(-85, c.lat - W)], [c.lon + W, Math.max(-85, c.lat - W)], [c.lon + W, Math.min(85, c.lat + W)], [c.lon - W, Math.min(85, c.lat + W)], [c.lon - W, Math.max(-85, c.lat - W)]], [...r].reverse()] } },
@@ -55,13 +62,13 @@ function createCellView(el, free) {
     }
     map.jumpTo(aim(cell)); map.redraw();
   }
-  const settle = () => new Promise((ok, no) => { const t = setTimeout(() => no(Error('The terrain took too long to load')), 25000); map.once('idle', () => { clearTimeout(t); ok(); }); map.triggerRepaint(); });
+  const settle = () => new Promise((ok, no) => { const t = setTimeout(() => no(Error('The terrain took too long to load. Try again')), 45000); map.once('idle', () => { clearTimeout(t); ok(); }); map.triggerRepaint(); });
   let cell = null, ground = 0;
 
   async function prepare(c) {
     await load(); cell = c; sheets = []; zoom = 9.6; shift = null;
     if (!map) {
-      const dem = { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 13, tiles: [TERRAIN] };
+      const dem = { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 11, tiles: ['dem://{z}/{x}/{y}'] };
       map = new maplibregl.Map({
         container: el, interactive: false, maxPitch: 80, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, devicePixelRatio || 1), canvasContextAttributes: { antialias: true }, center: [c.lon, c.lat], zoom, ...CAMERA(el.clientWidth),
         style: {
@@ -75,11 +82,11 @@ function createCellView(el, free) {
         }
       });
       map.jumpTo(aim(c)); // the constructor doesn't take padding
-      map.once('style.load', () => map.addLayer(sheetLayer)); // a hand-written layer has to be added after the style
       map.on('render', () => api.onmove());
       map.on('error', e => console.warn(e.error?.message || e));
+      await new Promise(r => map.once('style.load', r)); map.addLayer(sheetLayer); if (cell !== c) throw Error('stale'); // a hand-written layer has to be added after the style
     } else { map.resize(); map.getSource('cell').setData(shapes(c)); map.jumpTo(aim(c)); }
-    await settle(); if (cell !== c) throw Error('stale');
+    fit(0); await settle(); if (cell !== c) throw Error('stale');
     let lo = 1e9, hi = -1e9; const h = CELL / 2; // read the cell's own height range, then colour the map to match it
     for (let j = 0; j <= 120; j++) for (let i = 0; i <= 120; i++) { const e = map.queryTerrainElevation([c.lon - h + CELL * i / 120, c.lat - h + CELL * j / 120]); if (e !== null) { lo = Math.min(lo, e / RELIEF); hi = Math.max(hi, e / RELIEF); } }
     map.setPaintProperty('colour', 'color-relief-color', ramp(lo, hi)); ground = lo; fit(lo); await settle(); if (cell !== c) throw Error('stale');
