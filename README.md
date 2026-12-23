@@ -37,3 +37,9 @@ Then open http://localhost:8000. There is no build step. Opening `index.html` st
 
 - [GSAP](https://gsap.com) 3.15.1 with ScrollTrigger, loaded from jsDelivr, under GreenSock's own free licence
 - Sofia Sans and Sofia Sans Extra Condensed, loaded from Google Fonts
+
+## Licence
+
+- The code is under the [MIT License](LICENSE).
+- The words on the page are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- The data keep their sources' own terms; the sources are listed under [Data](#data).
