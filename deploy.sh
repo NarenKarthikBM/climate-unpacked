@@ -11,8 +11,8 @@ APP_NAME=climate-unpacked
 BRANCH=main
 SITE=https://climate-unpacked.narenwebworks.in
 
-# Only these files are uploaded. Add new ones here.
-FILES=(index.html scene.js story.js map.jpg parts.jpg favicon.svg apple-touch-icon.png)
+# Only these files and folders are uploaded. Add new ones here.
+FILES=(index.html scene.js story.js map.jpg parts.jpg favicon.svg apple-touch-icon.png vertical-profile)
 
 amplify() { aws amplify "$@" --region "$REGION" --output text; }
 
@@ -24,7 +24,7 @@ fi
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-zip -q -X "$TMP/site.zip" "${FILES[@]}"
+zip -q -r -X "$TMP/site.zip" "${FILES[@]}"
 
 read -r JOB_ID UPLOAD_URL < <(amplify create-deployment --app-id "$APP_ID" --branch-name "$BRANCH" --query '[jobId,zipUploadUrl]')
 curl -fsS -H 'Content-Type: application/zip' --upload-file "$TMP/site.zip" "$UPLOAD_URL"

@@ -7,7 +7,7 @@ frontend:
     build:
       commands:
         - mkdir -p site
-        - cp index.html scene.js story.js map.jpg parts.jpg favicon.svg apple-touch-icon.png site/
+        - cp -r index.html scene.js story.js map.jpg parts.jpg favicon.svg apple-touch-icon.png vertical-profile site/
   artifacts:
     baseDirectory: site
     files:
